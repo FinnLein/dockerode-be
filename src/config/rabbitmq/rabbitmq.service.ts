@@ -54,6 +54,43 @@ export class RabbitMQService implements OnModuleDestroy, OnModuleInit {
     });
   }
 
+  async broadcast(exchangeName: string, message: Record<string, unknown>) {
+    if (!this.channel) {
+      throw new Error('RabbitMQ channel is not initialized');
+    }
+
+    await this.channel.assertExchange(exchangeName, 'fanout', {
+      durable: false,
+    });
+
+    const buffer = Buffer.from(JSON.stringify(message));
+
+    this.channel.publish(exchangeName, '', buffer);
+  }
+
+  async subscribeToExchange(
+    exchangeName: string,
+    handler: (msg: unknown) => Promise<void>,
+  ) {
+    if (!this.channel) {
+      throw new Error('RabbitMQ channel is not initialized');
+    }
+
+    await this.channel.assertExchange(exchangeName, 'fanout', {
+      durable: false,
+    });
+
+    const q = await this.channel.assertQueue('', { exclusive: true });
+
+    await this.channel.bindQueue(q.queue, exchangeName, '');
+
+    await this.channel.consume(q.queue, (rawMsg) => {
+      if (rawMsg === null) return;
+
+      void this.processMessage(rawMsg, handler);
+    });
+  }
+
   private async processMessage(
     rawMsg: ConsumeMessage,
     handler: (msg: unknown) => Promise<void>,

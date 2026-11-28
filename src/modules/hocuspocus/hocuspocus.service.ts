@@ -1,3 +1,4 @@
+import { RabbitMQService } from '@config/rabbitmq/rabbitmq.service';
 import { Database } from '@hocuspocus/extension-database';
 import { Hocuspocus, type WebSocketLike } from '@hocuspocus/server';
 import { RoomsRepository } from '@modules/rooms/rooms.repository';
@@ -8,11 +9,14 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
+import * as cookie from 'cookie';
 import type { Peer } from 'crossws';
 import crossws from 'crossws/adapters/node';
 import type { Server as HttpServer } from 'node:http';
-
-type HocuspocusConnection = ReturnType<Hocuspocus['handleConnection']>;
+import { RoomRole } from 'src/generated/prisma/enums';
+import { TokensService } from './../auth/tokens/tokens.service';
+import { ConnectionContext, HocuspocusConnection } from './hocuspocus.types';
+import { isRoomPayload } from './utils/isRoomPayload';
 
 @Injectable()
 export class HocuspocusService implements OnModuleDestroy, OnModuleInit {
@@ -23,6 +27,8 @@ export class HocuspocusService implements OnModuleDestroy, OnModuleInit {
   constructor(
     private readonly roomsRepository: RoomsRepository,
     private readonly httpAdapterHost: HttpAdapterHost,
+    private readonly tokensService: TokensService,
+    private readonly rabbitMQService: RabbitMQService,
   ) {
     this.hocuspocus = new Hocuspocus({
       debounce: 500,
@@ -38,10 +44,88 @@ export class HocuspocusService implements OnModuleDestroy, OnModuleInit {
           },
         }),
       ],
+      onAuthenticate: async (data) => {
+        const cookieString = data.requestHeaders.get('cookie');
+        const cookies = cookie.parseCookie(cookieString ?? '');
+        const accessToken = cookies.accessToken;
+
+        if (!accessToken) {
+          throw new Error('TOKEN_MISSING');
+        }
+
+        const payload = await this.tokensService.verify(accessToken);
+
+        if (!payload) {
+          throw new Error('INVALID_TOKEN');
+        }
+
+        const room = await this.roomsRepository.findById(
+          data.documentName,
+          payload.id,
+        );
+
+        if (!room) {
+          throw new Error('ROOM_NOT_FOUND');
+        }
+
+        let role: RoomRole = 'suggestor';
+        const existingMember = room.members?.[0];
+
+        if (room.ownerId === payload.id) {
+          role = 'owner';
+        } else if (existingMember) {
+          role = existingMember.role;
+        } else {
+          const createdMember = await this.roomsRepository.upsertMember(
+            room.id,
+            payload.id,
+          );
+          role = createdMember.role;
+        }
+
+        const isOwner = role === 'owner';
+        const isReadOnly = role === 'suggestor';
+
+        if (isReadOnly) {
+          data.connectionConfig.readOnly = true;
+        }
+
+        return {
+          user: payload,
+          role,
+          isReadOnly,
+          isOwner,
+        };
+      },
+
+      onStateless: (data) => {
+        try {
+          const payload = JSON.parse(data.payload) as { type?: string };
+
+          if (payload.type === 'GET_PERMISSIONS') {
+            const context = data.connection?.context as
+              | ConnectionContext
+              | undefined;
+
+            const messageData = {
+              type: 'PERMISSIONS',
+              isReadOnly: Boolean(context?.isReadOnly),
+            };
+
+            data.connection.sendStateless(JSON.stringify(messageData));
+          }
+        } catch (error) {
+          this.logger.warn(
+            `Failed to handle stateless message: ${error instanceof Error ? error.message : 'Unknown error'}`,
+          );
+        }
+
+        return Promise.resolve();
+      },
     });
   }
 
-  onModuleInit() {
+  async onModuleInit() {
     const httpServer =
       this.httpAdapterHost.httpAdapter.getHttpServer() as HttpServer;
 
@@ -74,9 +158,53 @@ export class HocuspocusService implements OnModuleDestroy, OnModuleInit {
     });
 
     this.logger.log('Hocuspocus attached to main HTTP server on /collab');
+
+    await this.rabbitMQService.subscribeToExchange(
+      'room.member.role.updated',
+      (rawMsg) => {
+        if (!isRoomPayload(rawMsg)) {
+          return Promise.resolve();
+        }
+
+        const { userId, role, roomId } = rawMsg;
+
+        this.updateUserPermissions(roomId, userId, role);
+
+        return Promise.resolve();
+      },
+    );
+
+    this.logger.log(
+      'Hocuspocus подписался на exchange room.member.role.updated',
+    );
   }
 
   onModuleDestroy() {
     this.hocuspocus.closeConnections();
+  }
+
+  updateUserPermissions(roomId: string, userId: string, role: RoomRole) {
+    const document = this.hocuspocus.documents.get(roomId);
+
+    if (!document) return;
+
+    const isReadOnly = role === 'suggestor';
+
+    for (const connection of document.getConnections()) {
+      const context = connection.context as ConnectionContext | undefined;
+
+      if (context?.user?.id === userId) {
+        connection.readOnly = isReadOnly;
+        context.isReadOnly = isReadOnly;
+        context.role = role;
+
+        const data = {
+          type: 'PERMISSIONS',
+          isReadOnly,
+        };
+
+        connection.sendStateless(JSON.stringify(data));
+      }
+    }
   }
 }

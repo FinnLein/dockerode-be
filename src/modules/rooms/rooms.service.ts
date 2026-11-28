@@ -21,6 +21,12 @@ export class RoomsService {
       task: { connect: { id: data.taskId } },
       owner: { connect: { id: userId } },
       snapshot: Buffer.from(snapshot),
+      members: {
+        create: {
+          userId,
+          role: 'owner',
+        },
+      },
     });
   }
 }

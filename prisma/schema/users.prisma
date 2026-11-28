@@ -13,8 +13,9 @@ model User {
   role      UserRole @default(user)
   avatarUrl String?
 
-  createdAt DateTime @default(now())
-  taskRooms Room[]
+  createdAt   DateTime     @default(now())
+  taskRooms   Room[]
+  roomMembers RoomMember[]
 
   @@map("user")
 }
