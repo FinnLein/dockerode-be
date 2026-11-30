@@ -44,7 +44,7 @@ export class HocuspocusService implements OnModuleDestroy, OnModuleInit {
           },
         }),
       ],
-      onAuthenticate: async (data) => {
+      onAuthenticate: async (data): Promise<ConnectionContext> => {
         const cookieString = data.requestHeaders.get('cookie');
         const cookies = cookie.parseCookie(cookieString ?? '');
         const accessToken = cookies.accessToken;
@@ -110,6 +110,7 @@ export class HocuspocusService implements OnModuleDestroy, OnModuleInit {
             const messageData = {
               type: 'PERMISSIONS',
               isReadOnly: Boolean(context?.isReadOnly),
+              role: context?.role,
             };
 
             data.connection.sendStateless(JSON.stringify(messageData));
@@ -193,18 +194,21 @@ export class HocuspocusService implements OnModuleDestroy, OnModuleInit {
     for (const connection of document.getConnections()) {
       const context = connection.context as ConnectionContext | undefined;
 
-      if (context?.user?.id === userId) {
-        connection.readOnly = isReadOnly;
-        context.isReadOnly = isReadOnly;
-        context.role = role;
+      if (context?.user?.id !== userId) continue;
 
-        const data = {
+      connection.readOnly = isReadOnly;
+
+      context.role = role;
+      context.isReadOnly = isReadOnly;
+      context.isOwner = role === 'owner';
+
+      connection.sendStateless(
+        JSON.stringify({
           type: 'PERMISSIONS',
           isReadOnly,
-        };
-
-        connection.sendStateless(JSON.stringify(data));
-      }
+          role,
+        }),
+      );
     }
   }
 }
