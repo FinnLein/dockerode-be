@@ -6,9 +6,16 @@ import { Prisma } from 'src/generated/prisma/client';
 export class RoomsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  findById(id: string) {
+  findById(roomId: string, userId?: string) {
     return this.prisma.room.findUnique({
-      where: { id },
+      where: { id: roomId },
+      include: {
+        members: {
+          where: {
+            userId,
+          },
+        },
+      },
     });
   }
 
@@ -18,7 +25,7 @@ export class RoomsRepository {
       select: {
         id: true,
         taskId: true,
-        userId: true,
+        ownerId: true,
         createdAt: true,
         updatedAt: true,
       },
@@ -30,6 +37,23 @@ export class RoomsRepository {
       where: { id },
       data: {
         snapshot: Buffer.from(snapshot),
+      },
+    });
+  }
+
+  upsertMember(roomId: string, userId: string) {
+    return this.prisma.roomMember.upsert({
+      where: {
+        roomId_userId: {
+          roomId,
+          userId,
+        },
+      },
+      update: {},
+      create: {
+        roomId,
+        userId,
+        role: 'suggestor',
       },
     });
   }

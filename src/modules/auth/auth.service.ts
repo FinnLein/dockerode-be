@@ -1,18 +1,19 @@
+// auth.service.ts
 import { UsersService } from '@modules/users/users.service';
 import {
   ConflictException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
 import { hash, verify } from 'argon2';
 import { AuthorizeDto } from './dto/register.dto';
+import { TokensService } from './tokens/tokens.service';
 
 @Injectable()
 export class AuthService {
   constructor(
     private readonly usersService: UsersService,
-    private readonly jwtService: JwtService,
+    private readonly tokenService: TokensService,
   ) {}
 
   async register(dto: AuthorizeDto) {
@@ -28,7 +29,7 @@ export class AuthService {
       password: await hash(password),
     });
 
-    const token = await this.jwtService.signAsync({
+    const token = await this.tokenService.sign({
       id: user.id,
       email: user.email,
       role: user.role,
@@ -50,7 +51,7 @@ export class AuthService {
       throw new UnauthorizedException('Неверный email или пароль');
     }
 
-    const token = await this.jwtService.signAsync({
+    const token = await this.tokenService.sign({
       id: user.id,
       email: user.email,
       role: user.role,
@@ -62,7 +63,7 @@ export class AuthService {
   async loginAsGuest(name?: string | null) {
     const user = await this.usersService.createGuest(name);
 
-    const token = await this.jwtService.signAsync({
+    const token = await this.tokenService.sign({
       id: user.id,
       role: user.role,
     });
