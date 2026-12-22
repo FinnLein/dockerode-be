@@ -9,16 +9,20 @@ model Room {
 
   snapshot Bytes?
 
-  taskId String
+  taskId  String
   ownerId String
 
   task  Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
   owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
-  members RoomMember[]
+  members     RoomMember[]
+  suggestions Suggestion[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([createdAt])
+  @@map("room")
 }
 
 model RoomMember {
@@ -32,8 +36,11 @@ model RoomMember {
   room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  suggestions Suggestion[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@unique([roomId, userId])
+  @@map("room_member")
 }

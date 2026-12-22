@@ -1,0 +1,32 @@
+{
+  "exchanges": [
+    {
+      "name": "dockerode.events",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "dockerode.events.test",
+      "vhost": "/",
+      "durable": true,
+			"auto_delete": false,
+			"arguments": {}
+    }
+  ],
+  "bindings": [
+		{
+			"source":"dockerode.events",
+			"vhost": "/",
+			"destination": "dockerode.events.test",
+			"destination_type":"queue",
+			"routing_key": "#",
+			"arguments": {}
+		}
+	]
+}

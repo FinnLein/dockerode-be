@@ -1,7 +1,7 @@
+import { RabbitMQService } from '@config/rabbitmq';
 import { RedisService } from '@config/redis/redis.service';
 import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import * as crypto from 'crypto';
-import { RabbitMQService } from 'src/config/rabbitmq/rabbitmq.service';
 import { CodeRunnerService } from './code-runner/code-runner.service';
 import { CheckSupportDto } from './dto/check-support.dto';
 import { EvalDto } from './dto/eval.dto';
@@ -14,7 +14,7 @@ export class EvalService {
     private readonly rabbitMQService: RabbitMQService,
     private readonly codeRunnerService: CodeRunnerService,
     private readonly redisService: RedisService,
-  ) {}
+  ) { }
 
   async dispatch(userId: string, taskId: string, dto: EvalDto) {
     const { code, language, testCases } = dto;

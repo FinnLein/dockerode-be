@@ -10,7 +10,7 @@ model Task {
   title       String               @unique
   description Json
   language    Language[]
-  initialCode LanugageInitalCode[]
+  initialCode LanguageInitalCode[]
   testCases   Json
 
   createdAt DateTime @default(now())
@@ -18,9 +18,10 @@ model Task {
   rooms     Room[]
 
   @@index([language])
+  @@map("task")
 }
 
-model LanugageInitalCode {
+model LanguageInitalCode {
   id String @id @default(uuid())
 
   taskId String
@@ -31,4 +32,5 @@ model LanugageInitalCode {
   task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
 
   @@unique([taskId, language])
+  @@map("language_initial_code")
 }

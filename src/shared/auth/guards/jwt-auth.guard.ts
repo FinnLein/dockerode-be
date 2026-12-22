@@ -1,6 +1,6 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
-import { UserRequest } from '@shared/types/users';
+import { UserRequest } from '@shared/types';
 
 @Injectable()
 export class JwtAuthGuard extends AuthGuard('jwt') {

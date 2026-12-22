@@ -1,0 +1,13 @@
+model OutboxMessage {
+  id String @id @default(uuid())
+
+  aggregateType String
+  aggregateId   String
+  type          String
+  payload       Json
+
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("outbox_message")
+}

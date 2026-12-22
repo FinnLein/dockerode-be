@@ -4,7 +4,7 @@ import { Prisma, UserRole } from 'src/generated/prisma/client';
 
 @Injectable()
 export class UsersRepository {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) {} 
 
   findById(id: string) {
     return this.prisma.user.findUnique({
@@ -30,8 +30,6 @@ export class UsersRepository {
 
   createGuest(data: { name: string; avatarUrl: string }) {
     const { name, avatarUrl } = data;
-
-    console.log(avatarUrl, 'repo');
 
     return this.prisma.user.create({
       data: {

@@ -1,6 +1,6 @@
+import { RabbitMQService } from '@config/rabbitmq';
 import { RedisService } from '@config/redis/redis.service';
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
-import { RabbitMQService } from 'src/config/rabbitmq/rabbitmq.service';
 import { CodeRunnerService } from './code-runner/code-runner.service';
 import { SseService } from './sse.service';
 import { TestCase } from './types/eval.types';
@@ -23,7 +23,7 @@ export class EvalWorker implements OnModuleInit {
     private readonly rabbitMQService: RabbitMQService,
     private readonly redisService: RedisService,
     private readonly sseService: SseService,
-  ) {}
+  ) { }
 
   async onModuleInit() {
     await this.rabbitMQService.consume('code-eval', async (msg) => {

@@ -1,4 +1,4 @@
-import { UserRequest } from '@shared/types/users';
+import { UserRequest } from '@shared/types';
 
 declare global {
   namespace Express {

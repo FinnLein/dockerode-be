@@ -1,4 +1,4 @@
-import { RabbitMQService } from '@config/rabbitmq/rabbitmq.service';
+import { RabbitMQService } from '@config/rabbitmq';
 import { RedisService } from '@config/redis/redis.service';
 import { RoomsRepository } from '@modules/rooms/rooms.repository';
 import {

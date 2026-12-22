@@ -1,0 +1,27 @@
+enum SuggestionStatus {
+  pending
+  rejected
+  approved
+}
+
+model Suggestion {
+  id String @id @default(uuid())
+
+  authorId String @unique
+  roomId   String
+
+  baseCode      String
+  suggestedCode String
+  status        SuggestionStatus @default(pending)
+  language      Language
+
+  version Int @default(1)
+
+  author RoomMember @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  room   Room       @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([roomId])
+  @@map("suggestion")
+}

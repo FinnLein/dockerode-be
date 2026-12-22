@@ -1,4 +1,4 @@
-import { RabbitMQService } from '@config/rabbitmq/rabbitmq.service';
+import { RabbitMQService } from '@config/rabbitmq';
 import {
   BadRequestException,
   Injectable,
@@ -14,7 +14,18 @@ export class RoomsMembersService {
     private readonly roomsMembersRepository: RoomsMembersRepository,
     private readonly roomsRepository: RoomsRepository,
     private readonly rabbitMQService: RabbitMQService,
-  ) {}
+  ) { }
+
+  async findMember(roomId: string, userId: string) {
+    return this.roomsMembersRepository.findMember(roomId, userId)
+  }
+
+  findMemberForUpdate(
+    roomId: string,
+    userId: string
+  ) {
+    return this.roomsMembersRepository.findMemberForUpdate(roomId, userId)
+  }
 
   async updateMemberRole(
     ownerId: string,
