@@ -1,5 +1,21 @@
 name: dockerode-be
 services:
+  rabbit_setup:
+    container_name: rabbit-setup-dockerode
+    image: curlimages/curl:8.24.0
+    depends_on:
+      rabbit:
+        condition: service_healthy
+    restart: 'no'
+    profiles: ['setup']
+    environment:
+      - RABBITMQ_DEFAULT_USER=${RABBIT_USER}
+      - RABBITMQ_DEFAULT_PASS=${RABBIT_PASS}
+    volumes:
+      - ./docker/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
+    entrypoint: ['sh', '-c']
+    command: ['curl --request POST --user "$${RABBITMQ_DEFAULT_USER}:$${RABBITMQ_DEFAULT_PASS}" --header "Content-Type: application/json" --data-binary @/etc/rabbitmq/definitions.json --fail-with-body http://rabbit:15672/api/definitions']
+
   rabbit:
     container_name: rabbit-dockerode
     hostname: af9bcc882657
@@ -14,8 +30,6 @@ services:
       retries: 5
     volumes:
       - rabbit_data:/var/lib/rabbitmq
-      - ./docker/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
-      - ./docker/rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
     environment:
       - RABBITMQ_DEFAULT_USER=${RABBIT_USER}
       - RABBITMQ_DEFAULT_PASS=${RABBIT_PASS}
@@ -45,7 +59,11 @@ services:
     image: postgres:18.6-alpine
     ports:
       - '5433:5432'
-    command: ['postgres', '-c', 'wal_level=logical']
+    command: [
+      'postgres',
+      '-c', 'wal_level=logical',
+      '-c', 'max_slot_wal_keep_size=1024MB'
+    ]
     environment:
       - POSTGRES_USER=${POSTGRES_USER}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
@@ -113,8 +131,29 @@ services:
       retries: 5
       start_period: 10s
 
+  debezium:
+    container_name: debezium-dockerode
+    image: quay.io/debezium/server:3.8.0.Final
+    environment:
+      - DEBEZIUM_POSTGRES_USER=${DEBEZIUM_POSTGRES_USER}
+      - DEBEZIUM_POSTGRES_PASSWORD=${DEBEZIUM_POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+      - RABBIT_USER=${RABBIT_USER}
+      - RABBIT_PASS=${RABBIT_PASS}
+    volumes:
+      - ./docker/debezium/application.properties:/debezium/config/application.properties:ro
+      - debezium_data:/debezium/data
+    restart: 'on-failure'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbit:
+        condition: service_healthy
+    profiles: ['cdc']
+
 volumes:
   postgres_data:
   redis_data:
   rustfs_data:
   rabbit_data:
+  debezium_data:
