@@ -2,7 +2,7 @@ import { RoomsModule } from '@modules/rooms/rooms.module';
 import { Global, Module } from '@nestjs/common';
 import { TokensModule } from './../auth/tokens/tokens.module';
 import { HocuspocusAuthService } from './auth';
-import { RoomRoleEventSubscriber } from './events';
+import { RoomRoleEventSubscriber, SuggestionEventSubscriber } from './events';
 import { HocuspocusDocumentsService } from './hocuspocus-documents.service';
 import { HocuspocusPermissionsService } from './hocuspocus-permissions.service';
 import { HocuspocusService } from './hocuspocus.service';
@@ -11,9 +11,7 @@ import { HocuspocusTransportService } from './transport';
 
 @Global()
 @Module({
-  imports: [
-    RoomsModule, TokensModule
-  ],
+  imports: [RoomsModule, TokensModule],
   providers: [
     HocuspocusService,
     HocuspocusAuthService,
@@ -22,10 +20,8 @@ import { HocuspocusTransportService } from './transport';
     HocuspocusTransportService,
     HocuspocusDocumentsService,
     RoomRoleEventSubscriber,
+    SuggestionEventSubscriber,
   ],
-  exports: [
-    HocuspocusService,
-    HocuspocusDocumentsService,
-  ],
+  exports: [HocuspocusService, HocuspocusDocumentsService],
 })
-export class HocuspocusModule { }
+export class HocuspocusModule {}

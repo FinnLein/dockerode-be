@@ -1,1 +1,1 @@
-export const SUGGESTION_EXCHANGE = 'room.suggestion.events'
+export const SUGGESTION_EXCHANGE = 'room.suggestion.events';

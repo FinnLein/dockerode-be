@@ -1,17 +1,11 @@
 import { RabbitMQService } from '@config/rabbitmq';
-import {
-  Injectable,
-  Logger,
-  OnModuleInit,
-} from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { HocuspocusService } from '../hocuspocus.service';
 import { isRoomPayload } from '../utils/isRoomPayload';
 
 @Injectable()
 export class RoomRoleEventSubscriber implements OnModuleInit {
-  private readonly logger = new Logger(
-    RoomRoleEventSubscriber.name,
-  );
+  private readonly logger = new Logger(RoomRoleEventSubscriber.name);
 
   constructor(
     private readonly rabbitMQService: RabbitMQService,
@@ -19,10 +13,12 @@ export class RoomRoleEventSubscriber implements OnModuleInit {
   ) {}
 
   async onModuleInit(): Promise<void> {
-    await this.rabbitMQService.subscribeToExchange(
-      'room.member.role.updated',
-      (rawMsg) => this.handleMessage(rawMsg),
-    );
+    await this.rabbitMQService.subscribeToExchange({
+      exchangeName: 'room.member.role.updated',
+      exchangeType: 'fanout',
+      handler: (rawMsg) => this.handleMessage(rawMsg),
+      durable: false,
+    });
 
     this.logger.log(
       'Hocuspocus подписался на exchange room.member.role.updated',
@@ -34,10 +30,8 @@ export class RoomRoleEventSubscriber implements OnModuleInit {
 
     const { userId, role, roomId } = rawMsg;
 
-    this.hocuspocusService.updateUserPermissions(
-      roomId,
-      userId,
-      role,
-    );
+    this.hocuspocusService.updateUserPermissions(roomId, userId, role);
+
+    return Promise.resolve();
   }
 }

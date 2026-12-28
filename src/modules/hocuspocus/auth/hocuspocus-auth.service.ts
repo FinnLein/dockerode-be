@@ -13,9 +13,7 @@ export class HocuspocusAuthService {
     private readonly tokensService: TokensService,
   ) {}
 
-  async authenticate(
-    data: onAuthenticatePayload,
-  ): Promise<ConnectionContext> {
+  async authenticate(data: onAuthenticatePayload): Promise<ConnectionContext> {
     const cookieString = data.requestHeaders.get('cookie');
     const cookies = cookie.parseCookie(cookieString ?? '');
     const accessToken = cookies.accessToken;

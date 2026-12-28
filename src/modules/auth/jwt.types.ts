@@ -1,4 +1,4 @@
-import { UserRole } from 'src/generated/prisma/enums';
+import type { UserRole } from 'src/generated/prisma/enums';
 
 interface JwtPayload {
   id: string;

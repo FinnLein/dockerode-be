@@ -5,27 +5,29 @@ import { findMemberForUpdateQuery } from './queries/findMemberForUpdate';
 
 @Injectable()
 export class RoomsMembersRepository {
-  constructor(private readonly database: DatabaseClient) { }
+  constructor(private readonly database: DatabaseClient) {}
 
   async findMember(roomId: string, userId: string) {
     return this.database.client.roomMember.findUnique({
       where: {
         roomId_userId: {
           roomId,
-          userId
-        }
+          userId,
+        },
       },
       select: {
         id: true,
-        role: true
-      }
-    })
+        role: true,
+      },
+    });
   }
 
   async findMemberForUpdate(roomId: string, userId: string) {
-    const result = await this.database.transactionClient.$queryRaw<{ id: string, role: RoomRole }[]>(findMemberForUpdateQuery(roomId, userId))
+    const result = await this.database.transactionClient.$queryRaw<
+      { id: string; role: RoomRole }[]
+    >(findMemberForUpdateQuery(roomId, userId));
 
-    return result[0] ?? null
+    return result[0] ?? null;
   }
 
   updateMemberRole(roomId: string, userId: string, role: RoomRole) {

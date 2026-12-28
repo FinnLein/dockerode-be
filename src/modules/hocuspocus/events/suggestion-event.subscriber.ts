@@ -1,35 +1,55 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { RabbitMQService } from 'src/config/rabbitmq';
-import { isSuggestionEvent, SUGGESTION_EXCHANGE } from 'src/modules/suggestions/events';
+import {
+  isSuggestionEvent,
+  SUGGESTION_EXCHANGE,
+} from 'src/modules/suggestions/events';
 import { HocuspocusService } from '../hocuspocus.service';
 
 @Injectable()
 export class SuggestionEventSubscriber implements OnModuleInit {
-	private readonly logger = new Logger(SuggestionEventSubscriber.name)
+  private readonly logger = new Logger(SuggestionEventSubscriber.name);
 
-	constructor(
-		private readonly rabbitMQService: RabbitMQService,
-		private readonly hocuspocusService: HocuspocusService
-	) { }
+  constructor(
+    private readonly rabbitMQService: RabbitMQService,
+    private readonly hocuspocusService: HocuspocusService,
+  ) {}
 
-	async onModuleInit(): Promise<void> {
-		await this.rabbitMQService.subscribeToExchange(
-			SUGGESTION_EXCHANGE,
-			(rawMsg) => this.handleMessage(rawMsg)
-		)
-	}
+  async onModuleInit(): Promise<void> {
+    await this.rabbitMQService.subscribeToExchange({
+      exchangeName: SUGGESTION_EXCHANGE,
+      exchangeType: 'fanout',
+      handler: (rawMsg) => this.handleMessage(rawMsg, SUGGESTION_EXCHANGE),
+      durable: false,
+    });
 
-	private async handleMessage(rawMsg: unknown) {
-		if (!isSuggestionEvent(rawMsg)) {
-			this.logger.warn(
-				`Получено невалидное событие из exchange ${SUGGESTION_EXCHANGE}. Сообщение проигнорировано.`
-			)
+    await this.rabbitMQService.subscribeToExchange({
+      exchangeName: 'dockerode.events',
+      exchangeType: 'topic',
+      bindingKey: 'room.suggestion.rejected',
+      durable: true,
+      handler: (rawMsg) => {
+        this.logger.debug({
+          source: 'cdc',
+          event: rawMsg,
+        });
 
-			return Promise.resolve()
-		}
+        return this.handleMessage(rawMsg, 'dockerode.events');
+      },
+    });
+  }
 
-		this.hocuspocusService.broadcastSuggestionEvent(rawMsg)
+  private async handleMessage(rawMsg: unknown, exchangeName: string) {
+    if (!isSuggestionEvent(rawMsg)) {
+      this.logger.warn(
+        `Получено невалидное событие из exchange ${exchangeName}. Сообщение проигнорировано.`,
+      );
 
-		return Promise.resolve()
-	}
+      return Promise.resolve();
+    }
+
+    this.hocuspocusService.broadcastSuggestionEvent(rawMsg);
+
+    return Promise.resolve();
+  }
 }

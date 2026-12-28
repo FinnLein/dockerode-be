@@ -19,15 +19,11 @@ export class HocuspocusService {
       debounce: 500,
       quiet: true,
 
-      extensions: [
-        this.persistenceService.createExtension(),
-      ],
+      extensions: [this.persistenceService.createExtension()],
 
-      onAuthenticate: (data) =>
-        this.authService.authenticate(data),
+      onAuthenticate: (data) => this.authService.authenticate(data),
 
-      onStateless: (data) =>
-        this.permissionsService.handleStateless(data),
+      onStateless: (data) => this.permissionsService.handleStateless(data),
     });
   }
 
@@ -39,20 +35,12 @@ export class HocuspocusService {
     return this.hocuspocus.documents.get(roomId);
   }
 
-  updateUserPermissions(
-    roomId: string,
-    userId: string,
-    role: RoomRole,
-  ): void {
+  updateUserPermissions(roomId: string, userId: string, role: RoomRole): void {
     const document = this.getDocument(roomId);
 
     if (!document) return;
 
-    this.permissionsService.updateUserPermissions(
-      document,
-      userId,
-      role,
-    );
+    this.permissionsService.updateUserPermissions(document, userId, role);
   }
 
   broadcastSuggestionEvent(event: SuggestionEvent): void {

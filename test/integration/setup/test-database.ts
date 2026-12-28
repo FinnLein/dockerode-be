@@ -4,57 +4,59 @@ import { TestPostgresContainer } from './postgres-container';
 import { applyMigrations } from './prisma-migrations';
 
 export class TestDatabase {
-	private readonly container = new TestPostgresContainer()
-	private prisma: PrismaService | undefined
+  private readonly container = new TestPostgresContainer();
+  private prisma: PrismaService | undefined;
 
-	async start() {
-		try {
-			await this.container.start()
+  async start() {
+    try {
+      await this.container.start();
 
-			const connectionString = this.container.getConnectionString()
+      const connectionString = this.container.getConnectionString();
 
-			applyMigrations(connectionString)
+      applyMigrations(connectionString);
 
-			const config = new ConfigService({
-				DATABASE_URL: connectionString
-			})
-			this.prisma = new PrismaService(config)
+      const config = new ConfigService({
+        DATABASE_URL: connectionString,
+      });
+      this.prisma = new PrismaService(config);
 
-			await this.prisma.onModuleInit()
+      await this.prisma.onModuleInit();
+    } catch (error) {
+      try {
+        await this.stop();
+      } catch (cleanupError) {
+        throw new AggregateError(
+          [error, cleanupError],
+          'Ошибка инициализации и очистки тестовой БД',
+        );
+      }
 
-		} catch (error) {
-			try {
-				await this.stop()
-			} catch (cleanupError) {
-				throw new AggregateError([error, cleanupError], 'Ошибка инициализации и очистки тестовой БД')
-			}
+      throw error;
+    }
+  }
 
-			throw error
-		}
-	}
+  getPrisma(): PrismaService {
+    if (!this.prisma) {
+      throw new Error('Тестовая база данных не инициализирована.');
+    }
 
-	getPrisma(): PrismaService {
-		if (!this.prisma) {
-			throw new Error('Тестовая база данных не инициализирована.')
-		}
+    return this.prisma;
+  }
 
-		return this.prisma
-	}
+  async stop() {
+    try {
+      await this.prisma?.onModuleDestroy();
+      this.prisma = undefined;
+    } finally {
+      await this.container.stop();
+    }
+  }
 
-	async stop() {
-		try {
-			await this.prisma?.onModuleDestroy()
-			this.prisma = undefined
-		} finally {
-			await this.container.stop()
-		}
-	}
+  async clean() {
+    const prisma = this.getPrisma();
 
-	async clean(){
-		const prisma = this.getPrisma()
-
-		await prisma.$executeRaw`
+    await prisma.$executeRaw`
 			TRUNCATE TABLE "user","task","outbox_message" CASCADE;
-		`
-	}
+		`;
+  }
 }

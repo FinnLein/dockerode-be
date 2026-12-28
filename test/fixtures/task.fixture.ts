@@ -1,27 +1,24 @@
-import { PrismaService } from '@config/prisma';
+import type { PrismaService } from '@config/prisma';
 import { randomUUID } from 'node:crypto';
-import { Prisma } from 'src/generated/prisma/client';
+import type { Prisma } from 'src/generated/prisma/client';
 import { Language } from 'src/generated/prisma/enums';
 
 interface CreateTaskFixtureInput {
-  title?: string
-  description?: Prisma.InputJsonValue
-  language?: Language[]
-  testCases?: Prisma.InputJsonValue
+  title?: string;
+  description?: Prisma.InputJsonValue;
+  language?: Language[];
+  testCases?: Prisma.InputJsonValue;
   initialCode?: {
-    language: Language
-    template: string
-  }[]
+    language: Language;
+    template: string;
+  }[];
 }
 
 const createTaskFixture = (
   prisma: PrismaService,
-  input: CreateTaskFixtureInput = {}
+  input: CreateTaskFixtureInput = {},
 ) => {
-  const {
-    initialCode = [],
-    ...data
-  } = input
+  const { initialCode = [], ...data } = input;
 
   return prisma.task.create({
     data: {
@@ -32,9 +29,9 @@ const createTaskFixture = (
       ...data,
       initialCode: {
         create: initialCode,
-      }
-    }
-  })
-}
+      },
+    },
+  });
+};
 
 export { createTaskFixture };

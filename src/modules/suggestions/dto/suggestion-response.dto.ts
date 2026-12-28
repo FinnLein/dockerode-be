@@ -10,7 +10,8 @@ export class SuggestionResponseDto {
 
   @ApiProperty({
     example: '75c14669-44dd-4812-b5ea-9e81191cc958',
-    description: 'Идентификатор участника комнаты, создавшего предложение (RoomMember ID)',
+    description:
+      'Идентификатор участника комнаты, создавшего предложение (RoomMember ID)',
   })
   authorId: string;
 
@@ -57,7 +58,8 @@ export class SuggestionResponseDto {
   @ApiProperty({
     example: 1,
     minimum: 1,
-    description: 'Версия предложения. Увеличивается при каждой замене предложения автором и используется для оптимистической блокировки при рассмотрении',
+    description:
+      'Версия предложения. Увеличивается при каждой замене предложения автором и используется для оптимистической блокировки при рассмотрении',
   })
   version: number;
 

@@ -1,5 +1,5 @@
 import { RoomRole } from 'src/generated/prisma/enums';
-import { RoomPayload } from '../hocuspocus.types';
+import type { RoomPayload } from '../hocuspocus.types';
 
 const isRoomPayload = (data: unknown): data is RoomPayload => {
   if (typeof data !== 'object' || data === null) {

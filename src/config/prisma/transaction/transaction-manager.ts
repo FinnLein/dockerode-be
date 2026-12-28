@@ -4,54 +4,55 @@ import { TransactionContext } from './transaction-context';
 
 @Injectable()
 export class TransactionManager {
-	private readonly logger = new Logger(TransactionManager.name)
+  private readonly logger = new Logger(TransactionManager.name);
 
-	constructor(
-		private readonly transactionContext: TransactionContext,
-		private readonly prisma: PrismaService
-	) { }
+  constructor(
+    private readonly transactionContext: TransactionContext,
+    private readonly prisma: PrismaService,
+  ) {}
 
-	async run<T>(callback: () => Promise<T>): Promise<T> {
-		const state = this.transactionContext.getState()
+  async run<T>(callback: () => Promise<T>): Promise<T> {
+    const state = this.transactionContext.getState();
 
-		if (state) {
-			return callback()
-		}
+    if (state) {
+      return callback();
+    }
 
-		const afterCommitCallbacks: Array<() => Promise<unknown>> = []
+    const afterCommitCallbacks: Array<() => Promise<unknown>> = [];
 
-		const result = await this.prisma.$transaction((tx) => {
+    const result = await this.prisma.$transaction((tx) => {
+      return this.transactionContext.run(
+        { client: tx, afterCommitCallbacks },
+        callback,
+      );
+    });
 
-			return this.transactionContext.run({ client: tx, afterCommitCallbacks }, callback)
-		})
+    for (const commitCallback of afterCommitCallbacks) {
+      try {
+        await commitCallback();
+      } catch (error) {
+        const errorMessage =
+          error instanceof Error ? error.message : String(error);
 
-		for (const commitCallback of afterCommitCallbacks) {
-			try {
-				await commitCallback()
+        this.logger.error(
+          `Ошибка выполнения after-commit callback: ${errorMessage}`,
+          error instanceof Error ? error.stack : undefined,
+        );
+      }
+    }
 
-			} catch (error) {
-				const errorMessage =
-					error instanceof Error ? error.message : String(error)
+    return result;
+  }
 
-				this.logger.error(
-					`Ошибка выполнения after-commit callback: ${errorMessage}`,
-					error instanceof Error ? error.stack : undefined
-				)
-			}	
-		}
+  afterCommit(callback: () => Promise<unknown>) {
+    const state = this.transactionContext.getState();
 
-		return result
-	}
+    if (!state) {
+      throw new Error(
+        'Невозможно зарегистрировать after-commit callback вне активной транзакции.',
+      );
+    }
 
-	afterCommit(callback: () => Promise<unknown>) {
-		const state = this.transactionContext.getState()
-
-		if (!state) {
-			throw new Error(
-				'Невозможно зарегистрировать after-commit callback вне активной транзакции.'
-			)
-		}
-
-		state.afterCommitCallbacks.push(callback)
-	}
+    state.afterCommitCallbacks.push(callback);
+  }
 }

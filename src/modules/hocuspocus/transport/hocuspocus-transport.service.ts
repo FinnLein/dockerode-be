@@ -16,14 +16,9 @@ import { HocuspocusConnection } from '../hocuspocus.types';
 export class HocuspocusTransportService
   implements OnModuleInit, OnModuleDestroy
 {
-  private readonly logger = new Logger(
-    HocuspocusTransportService.name,
-  );
+  private readonly logger = new Logger(HocuspocusTransportService.name);
 
-  private readonly connections = new WeakMap<
-    Peer,
-    HocuspocusConnection
-  >();
+  private readonly connections = new WeakMap<Peer, HocuspocusConnection>();
 
   private detachUpgradeListener?: () => void;
 
@@ -50,9 +45,7 @@ export class HocuspocusTransportService
         },
 
         message: (peer, message) => {
-          this.connections
-            .get(peer)
-            ?.handleMessage(message.uint8Array());
+          this.connections.get(peer)?.handleMessage(message.uint8Array());
         },
 
         close: (peer, event) => {
@@ -66,9 +59,11 @@ export class HocuspocusTransportService
       },
     });
 
-    const handleUpgrade: Parameters<
-      HttpServer['on']
-    >[1] = (request, socket, head) => {
+    const handleUpgrade: Parameters<HttpServer['on']>[1] = (
+      request,
+      socket,
+      head,
+    ) => {
       if (request.url?.startsWith('/collab')) {
         ws.handleUpgrade(request, socket, head);
       }
@@ -80,9 +75,7 @@ export class HocuspocusTransportService
       httpServer.off('upgrade', handleUpgrade);
     };
 
-    this.logger.log(
-      'Hocuspocus attached to main HTTP server on /collab',
-    );
+    this.logger.log('Hocuspocus attached to main HTTP server on /collab');
   }
 
   onModuleDestroy(): void {

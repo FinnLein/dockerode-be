@@ -149,8 +149,6 @@ services:
         condition: service_healthy
       rabbit:
         condition: service_healthy
-    profiles: ['cdc']
-
 volumes:
   postgres_data:
   redis_data:

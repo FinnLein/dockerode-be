@@ -23,7 +23,7 @@ export class EvalWorker implements OnModuleInit {
     private readonly rabbitMQService: RabbitMQService,
     private readonly redisService: RedisService,
     private readonly sseService: SseService,
-  ) { }
+  ) {}
 
   async onModuleInit() {
     await this.rabbitMQService.consume('code-eval', async (msg) => {

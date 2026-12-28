@@ -5,11 +5,9 @@ import { SuggestionEvent } from './suggestion-event.types';
 
 @Injectable()
 export class SuggestionEventPublisher {
-	constructor(
-		private readonly rabbitMQService: RabbitMQService
-	) { }
+  constructor(private readonly rabbitMQService: RabbitMQService) {}
 
-	async publish(event: SuggestionEvent) {
-		await this.rabbitMQService.broadcast(SUGGESTION_EXCHANGE, { ...event })
-	}
+  async publish(event: SuggestionEvent) {
+    await this.rabbitMQService.broadcast(SUGGESTION_EXCHANGE, { ...event });
+  }
 }

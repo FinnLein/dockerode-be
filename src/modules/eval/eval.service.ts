@@ -14,7 +14,7 @@ export class EvalService {
     private readonly rabbitMQService: RabbitMQService,
     private readonly codeRunnerService: CodeRunnerService,
     private readonly redisService: RedisService,
-  ) { }
+  ) {}
 
   async dispatch(userId: string, taskId: string, dto: EvalDto) {
     const { code, language, testCases } = dto;

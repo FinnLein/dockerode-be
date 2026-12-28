@@ -1,4 +1,4 @@
-import { TestCase } from '../types/eval.types';
+import type { TestCase } from '../types/eval.types';
 
 export class CheckSupportTaskDto {
   name: string;

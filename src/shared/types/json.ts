@@ -1,14 +1,11 @@
-type JsonPrimitive = string | number | boolean | null
+type JsonPrimitive = string | number | boolean | null;
 
-type JsonValue = JsonPrimitive | JsonObject | JsonArray
+type JsonValue = JsonPrimitive | JsonObject | JsonArray;
 
 type JsonObject = {
-  [key: string]: JsonValue
-}
+  [key: string]: JsonValue;
+};
 
-type JsonArray = JsonValue[]
+type JsonArray = JsonValue[];
 
-export type {
-	JsonArray, JsonObject, JsonPrimitive,
-	JsonValue
-}
+export type { JsonArray, JsonObject, JsonPrimitive, JsonValue };

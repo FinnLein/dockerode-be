@@ -11,11 +11,11 @@ import { SuggestionsService } from './suggestions.service';
   imports: [RoomsModule, OutboxModule],
   controllers: [SuggestionsController],
   providers: [
-    SuggestionsService, 
-    SuggestionsRepository, 
+    SuggestionsService,
+    SuggestionsRepository,
     SuggestionEventPublisher,
-    SuggestionsMapper
+    SuggestionsMapper,
   ],
   exports: [SuggestionsService, SuggestionsRepository],
 })
-export class SuggestionsModule { }
+export class SuggestionsModule {}

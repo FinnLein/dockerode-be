@@ -5,23 +5,20 @@ import { TransactionState } from './types';
 
 @Injectable()
 export class TransactionContext {
-	private readonly storage: AsyncLocalStorage<TransactionState> = new AsyncLocalStorage<TransactionState>()
+  private readonly storage: AsyncLocalStorage<TransactionState> =
+    new AsyncLocalStorage<TransactionState>();
 
-	getClient(): Prisma.TransactionClient | undefined {
-		const storage = this.storage.getStore()
+  getClient(): Prisma.TransactionClient | undefined {
+    const storage = this.storage.getStore();
 
-		return storage?.client
-	}
+    return storage?.client;
+  }
 
-	getState(): TransactionState | undefined {
-		return this.storage.getStore()
-	}
+  getState(): TransactionState | undefined {
+    return this.storage.getStore();
+  }
 
-	run<T>(
-		state: TransactionState,
-		callback: () => Promise<T>
-	) {
-		return this.storage.run(state, callback)
-	}
-
+  run<T>(state: TransactionState, callback: () => Promise<T>) {
+    return this.storage.run(state, callback);
+  }
 }

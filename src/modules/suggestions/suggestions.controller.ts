@@ -1,11 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  Post,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
 import { ApiResponse } from '@nestjs/swagger';
 import { JwtAuthGuard } from '@shared/auth/guards/jwt-auth.guard';
 import { CurrentUser } from '@shared/decorators/current-user.decorator';
@@ -20,9 +13,7 @@ import { SuggestionsService } from './suggestions.service';
 @UseGuards(JwtAuthGuard)
 @Controller('rooms/:roomId/suggestions')
 export class SuggestionsController {
-  constructor(
-    private readonly suggestionsService: SuggestionsService,
-  ) {}
+  constructor(private readonly suggestionsService: SuggestionsService) {}
 
   @Get()
   @ApiResponse({
@@ -47,11 +38,7 @@ export class SuggestionsController {
     @Param('roomId') roomId: string,
     @Param('suggestionId') suggestionId: string,
   ) {
-    return this.suggestionsService.getSuggestion(
-      userId,
-      roomId,
-      suggestionId,
-    );
+    return this.suggestionsService.getSuggestion(userId, roomId, suggestionId);
   }
 
   @Post()
@@ -64,11 +51,7 @@ export class SuggestionsController {
     @Param('roomId') roomId: string,
     @Body() dto: CreateOrReplaceSuggestionDto,
   ) {
-    return this.suggestionsService.createSuggestion(
-      userId,
-      roomId,
-      dto,
-    );
+    return this.suggestionsService.createSuggestion(userId, roomId, dto);
   }
 
   @Post(':suggestionId/approve')

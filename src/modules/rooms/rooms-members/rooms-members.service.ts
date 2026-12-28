@@ -14,17 +14,14 @@ export class RoomsMembersService {
     private readonly roomsMembersRepository: RoomsMembersRepository,
     private readonly roomsRepository: RoomsRepository,
     private readonly rabbitMQService: RabbitMQService,
-  ) { }
+  ) {}
 
   async findMember(roomId: string, userId: string) {
-    return this.roomsMembersRepository.findMember(roomId, userId)
+    return this.roomsMembersRepository.findMember(roomId, userId);
   }
 
-  findMemberForUpdate(
-    roomId: string,
-    userId: string
-  ) {
-    return this.roomsMembersRepository.findMemberForUpdate(roomId, userId)
+  findMemberForUpdate(roomId: string, userId: string) {
+    return this.roomsMembersRepository.findMemberForUpdate(roomId, userId);
   }
 
   async updateMemberRole(

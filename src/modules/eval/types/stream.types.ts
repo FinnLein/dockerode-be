@@ -1,4 +1,4 @@
-import { TestResult } from './eval.types';
+import type { TestResult } from './eval.types';
 
 interface EvalStreamEvent {
   type: 'run_started' | 'run_finished' | 'run_failed';

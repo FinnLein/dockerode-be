@@ -5,21 +5,21 @@ import type { SuggestionWithRelations } from './suggestions.relation';
 @Injectable()
 export class SuggestionsMapper {
   toSuggestionResponse(
-    suggestion: SuggestionWithRelations
+    suggestion: SuggestionWithRelations,
   ): SuggestionResponseDto {
     const { author, ...rest } = suggestion;
 
     return {
       ...rest,
-      userId: author.userId
+      userId: author.userId,
     };
   }
 
   toSuggestionResponseList(
-    suggestions: SuggestionWithRelations[]
+    suggestions: SuggestionWithRelations[],
   ): SuggestionResponseDto[] {
     return suggestions.map((suggestion) =>
-      this.toSuggestionResponse(suggestion)
+      this.toSuggestionResponse(suggestion),
     );
   }
 }

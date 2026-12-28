@@ -1,5 +1,5 @@
-import { Hocuspocus } from '@hocuspocus/server';
-import { RoomRole } from 'src/generated/prisma/enums';
+import type { Hocuspocus } from '@hocuspocus/server';
+import type { RoomRole } from 'src/generated/prisma/enums';
 
 type HocuspocusConnection = ReturnType<Hocuspocus['handleConnection']>;
 

@@ -5,7 +5,6 @@ const findMemberForUpdateQuery = (roomId: string, userId: string) => Prisma.sql`
 	FROM "room_member"
 	WHERE "roomId" = ${roomId} AND "userId" = ${userId}
 	FOR UPDATE 
-`
+`;
 
 export { findMemberForUpdateQuery };
-

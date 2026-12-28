@@ -10,12 +10,8 @@ import { TransactionManager } from './transaction/transaction-manager';
     PrismaService,
     DatabaseClient,
     TransactionManager,
-    TransactionContext
+    TransactionContext,
   ],
-  exports: [
-    PrismaService,
-    DatabaseClient,
-    TransactionManager
-  ],
+  exports: [PrismaService, DatabaseClient, TransactionManager],
 })
-export class PrismaModule { }
+export class PrismaModule {}

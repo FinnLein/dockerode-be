@@ -4,14 +4,11 @@ import { CreateOutboxMessageInput } from './outbox.types';
 
 @Injectable()
 export class OutboxRepository {
-	constructor(
-		private readonly database: DatabaseClient
-	) { }
+  constructor(private readonly database: DatabaseClient) {}
 
-	create(input: CreateOutboxMessageInput){	
-		return this.database.transactionClient.outboxMessage.create({
-			data: input
-		})
-	}
-	
+  create(input: CreateOutboxMessageInput) {
+    return this.database.transactionClient.outboxMessage.create({
+      data: input,
+    });
+  }
 }

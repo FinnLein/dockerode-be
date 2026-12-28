@@ -1,27 +1,26 @@
-import { SuggestionWithRelations } from '../suggestions.relation';
+import type { SuggestionWithRelations } from '../suggestions.relation';
 
 interface ResultSuccess {
-	type: 'success';
-	suggestion: SuggestionWithRelations
+  type: 'success';
+  suggestion: SuggestionWithRelations;
 }
 
 interface ResultNotFound {
-	type: 'not_found'
+  type: 'not_found';
 }
 
 interface ResultVersionConflict {
-	type: 'version_conflict'
+  type: 'version_conflict';
 }
 
 interface ResultAlreadyReviewed {
-	type: 'already_reviewed'
+  type: 'already_reviewed';
 }
 
 type ChangeStatusResult =
-	| ResultSuccess
-	| ResultNotFound
-	| ResultVersionConflict
-	| ResultAlreadyReviewed;
+  | ResultSuccess
+  | ResultNotFound
+  | ResultVersionConflict
+  | ResultAlreadyReviewed;
 
 export type { ChangeStatusResult };
-

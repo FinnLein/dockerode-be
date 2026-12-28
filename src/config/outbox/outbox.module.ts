@@ -4,6 +4,6 @@ import { OutboxService } from './outbox.service';
 
 @Module({
   providers: [OutboxService, OutboxRepository],
-  exports: [OutboxService]
+  exports: [OutboxService],
 })
-export class OutboxModule { }
+export class OutboxModule {}
