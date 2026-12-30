@@ -5,7 +5,12 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { connect, type Channel, type ChannelModel } from 'amqplib';
+import {
+  ConfirmChannel,
+  connect,
+  type Channel,
+  type ChannelModel,
+} from 'amqplib';
 import { RabbitMQSubscriptionsService } from './rabbitmq-subscriptions.service';
 
 @Injectable()
@@ -14,7 +19,7 @@ export class RabbitMQConnectionService
 {
   private readonly logger = new Logger(RabbitMQConnectionService.name);
   private connection: ChannelModel | null = null;
-  private channel: Channel | null = null;
+  private channel: ConfirmChannel | null = null;
   private connecting: Promise<void> | null = null;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private isShuttingDown = false;
@@ -44,7 +49,7 @@ export class RabbitMQConnectionService
     this.logger.log('RabbitMQ connection service stopped');
   }
 
-  getChannel(): Channel {
+  getChannel(): ConfirmChannel {
     if (!this.channel) {
       throw new Error('RabbitMQ channel is not initialized');
     }
@@ -65,7 +70,7 @@ export class RabbitMQConnectionService
 
   private async establishConnection(): Promise<void> {
     let connection: ChannelModel | null = null;
-    let channel: Channel | null = null;
+    let channel: ConfirmChannel | null = null;
     const url = this.configService.get<string>(
       'RABBITMQ_URL',
       'amqp://user:pass@localhost:5672',
@@ -77,7 +82,7 @@ export class RabbitMQConnectionService
         this.logger.error(`RabbitMQ connection error: ${err.message}`);
       });
 
-      channel = await connection.createChannel();
+      channel = await connection.createConfirmChannel();
       channel.on('error', (err) => {
         this.logger.error(`RabbitMQ channel error: ${err.message}`);
       });

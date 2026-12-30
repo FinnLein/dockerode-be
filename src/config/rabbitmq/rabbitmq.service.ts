@@ -13,12 +13,31 @@ export class RabbitMQService {
     private readonly subscriptions: RabbitMQSubscriptionsService,
   ) {}
 
-  async publish(queue: string, message: Record<string, unknown>) {
+  async publish(
+    queue: string,
+    message: Record<string, unknown>,
+  ): Promise<void> {
     const channel = this.connection.getChannel();
+
     await channel.assertQueue(queue, { durable: true });
 
     const buffer = Buffer.from(JSON.stringify(message));
-    channel.sendToQueue(queue, buffer, { persistent: true });
+
+    return new Promise<void>((resolve, reject) => {
+      channel.sendToQueue(
+        queue,
+        buffer,
+        { persistent: true },
+        (error: Error | null) => {
+          if (error) {
+            reject(error);
+            return;
+          }
+
+          resolve();
+        },
+      );
+    });
   }
 
   async broadcast(exchangeName: string, message: Record<string, unknown>) {
