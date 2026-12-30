@@ -1,3 +1,5 @@
+import type { ConfirmChannel, Options } from 'amqplib';
+
 type MessageHandler = (rawMsg: unknown) => Promise<void>;
 
 interface BaseExchangeInput {
@@ -30,10 +32,19 @@ type ExchangeSubscription = SubscribeToExchangeInput & {
 
 type Subscription = QueueSubscription | ExchangeSubscription;
 
+interface PublishMessageInput {
+  channel: ConfirmChannel;
+  exchange: string;
+  routingKey: string;
+  buffer: Buffer;
+  options: Omit<Options.Publish, 'messageId'>;
+}
+
 export type {
   SubscribeToExchangeInput,
   Subscription,
   MessageHandler,
   QueueSubscription,
   ExchangeSubscription,
+  PublishMessageInput,
 };

@@ -5,12 +5,14 @@ import type {
   MessageHandler,
   SubscribeToExchangeInput,
 } from './rabbitmq.types';
+import { RabbitMQPublisherService } from './rabbitmq-publisher.service';
 
 @Injectable()
 export class RabbitMQService {
   constructor(
     private readonly connection: RabbitMQConnectionService,
     private readonly subscriptions: RabbitMQSubscriptionsService,
+    private readonly publisher: RabbitMQPublisherService,
   ) {}
 
   async publish(
@@ -23,20 +25,15 @@ export class RabbitMQService {
 
     const buffer = Buffer.from(JSON.stringify(message));
 
-    return new Promise<void>((resolve, reject) => {
-      channel.sendToQueue(
-        queue,
-        buffer,
-        { persistent: true },
-        (error: Error | null) => {
-          if (error) {
-            reject(error);
-            return;
-          }
-
-          resolve();
-        },
-      );
+    return this.publisher.publish({
+      channel,
+      exchange: '',
+      routingKey: queue,
+      buffer,
+      options: {
+        persistent: true,
+        mandatory: true,
+      },
     });
   }
 
@@ -45,7 +42,17 @@ export class RabbitMQService {
     await channel.assertExchange(exchangeName, 'fanout', { durable: false });
 
     const buffer = Buffer.from(JSON.stringify(message));
-    channel.publish(exchangeName, '', buffer);
+
+    return this.publisher.publish({
+      channel,
+      exchange: exchangeName,
+      routingKey: '',
+      buffer,
+      options: {
+        persistent: false,
+        mandatory: false,
+      },
+    });
   }
 
   async consume(queueName: string, handler: MessageHandler) {

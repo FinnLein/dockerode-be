@@ -12,6 +12,7 @@ import {
   type ChannelModel,
 } from 'amqplib';
 import { RabbitMQSubscriptionsService } from './rabbitmq-subscriptions.service';
+import { RabbitMQPublisherService } from './rabbitmq-publisher.service';
 
 @Injectable()
 export class RabbitMQConnectionService
@@ -27,6 +28,7 @@ export class RabbitMQConnectionService
   constructor(
     private readonly configService: ConfigService,
     private readonly subscriptions: RabbitMQSubscriptionsService,
+    private readonly publisher: RabbitMQPublisherService,
   ) {}
 
   async onModuleInit() {
@@ -86,6 +88,8 @@ export class RabbitMQConnectionService
       channel.on('error', (err) => {
         this.logger.error(`RabbitMQ channel error: ${err.message}`);
       });
+
+      this.publisher.registerChannel(channel);
 
       await this.subscriptions.restore(channel);
 

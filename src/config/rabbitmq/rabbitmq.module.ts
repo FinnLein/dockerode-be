@@ -3,6 +3,7 @@ import { RabbitMQService } from './rabbitmq.service';
 import { RabbitMQMessageService } from './rabbitmq-message.service';
 import { RabbitMQSubscriptionsService } from './rabbitmq-subscriptions.service';
 import { RabbitMQConnectionService } from './rabbitmq-connection.service';
+import { RabbitMQPublisherService } from './rabbitmq-publisher.service';
 
 @Global()
 @Module({
@@ -10,6 +11,7 @@ import { RabbitMQConnectionService } from './rabbitmq-connection.service';
     RabbitMQMessageService,
     RabbitMQSubscriptionsService,
     RabbitMQConnectionService,
+    RabbitMQPublisherService,
     RabbitMQService,
   ],
   exports: [RabbitMQService],
