@@ -7,10 +7,22 @@ import type {
   Subscription,
 } from './rabbitmq.types';
 
+interface StartConsumerInput {
+  channel: Channel;
+  queue: string;
+  handler: MessageHandler;
+  prefetch: number;
+}
+
+const QUEUE_PREFETCH = 1;
+const EXCHANGE_PREFETCH = 20;
+
 @Injectable()
 export class RabbitMQSubscriptionsService {
   private readonly logger = new Logger(RabbitMQSubscriptionsService.name);
   private readonly subscriptions: Subscription[] = [];
+
+  private registrationChain: Promise<void> = Promise.resolve();
 
   constructor(private readonly messages: RabbitMQMessageService) {}
 
@@ -35,8 +47,13 @@ export class RabbitMQSubscriptionsService {
     if (subscription.kind === 'queue') {
       const { queueName, handler } = subscription;
       await channel.assertQueue(queueName, { durable: true });
-      await channel.prefetch(1);
-      await this.startConsumer(channel, queueName, handler);
+
+      await this.startConsumer({
+        channel,
+        queue: queueName,
+        handler,
+        prefetch: QUEUE_PREFETCH,
+      });
       return;
     }
 
@@ -57,17 +74,36 @@ export class RabbitMQSubscriptionsService {
       autoDelete: true,
     });
     await channel.bindQueue(queue, exchangeName, bindingKey ?? '');
-    await this.startConsumer(channel, queue, handler);
+    await this.startConsumer({
+      channel,
+      queue,
+      handler,
+      prefetch: EXCHANGE_PREFETCH,
+    });
   }
 
-  private async startConsumer(
-    channel: Channel,
-    queue: string,
-    handler: MessageHandler,
-  ) {
-    await channel.consume(queue, (rawMsg) => {
-      if (rawMsg === null) return;
-      void this.messages.processMessage(channel, rawMsg, handler);
+  private async startConsumer(input: StartConsumerInput) {
+    const { channel, queue, handler, prefetch } = input;
+
+    return this.enqueueRegistration(async () => {
+      await channel.prefetch(prefetch);
+
+      await channel.consume(
+        queue,
+        (rawMsg) => {
+          if (rawMsg === null) return;
+          void this.messages.processMessage(channel, rawMsg, handler);
+        },
+        { noAck: false },
+      );
     });
+  }
+
+  private enqueueRegistration(task: () => Promise<void>) {
+    const result = this.registrationChain.then(task);
+
+    this.registrationChain = result.catch(() => {});
+
+    return result;
   }
 }
