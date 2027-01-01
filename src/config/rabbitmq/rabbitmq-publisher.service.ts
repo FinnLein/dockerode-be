@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { ConfirmChannel, Message } from 'amqplib';
 import { PublishMessageInput } from './rabbitmq.types';
 import { randomUUID } from 'node:crypto';
-import { RabbitMQPublisherOverloadedError } from './rabbitmq-publisher-overloaded.error';
+import { RabbitMQPublisherOverloadedError } from './errors';
 
 const MAX_IN_FLIGHT = 100;
 
