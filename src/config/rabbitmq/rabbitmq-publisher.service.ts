@@ -2,15 +2,23 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { ConfirmChannel, Message } from 'amqplib';
 import { PublishMessageInput } from './rabbitmq.types';
 import { randomUUID } from 'node:crypto';
+import { RabbitMQPublisherOverloadedError } from './rabbitmq-publisher-overloaded.error';
+
+const MAX_IN_FLIGHT = 100;
 
 @Injectable()
 export class RabbitMQPublisherService {
   private readonly logger = new Logger(RabbitMQPublisherService.name);
 
   private readonly pendingPublishes = new Map<string, (error: Error) => void>();
+  private readonly blockedChannels = new WeakSet<ConfirmChannel>();
 
   registerChannel(channel: ConfirmChannel): void {
     channel.on('return', (message: Message) => this.handleReturn(message));
+
+    channel.on('drain', () => {
+      this.blockedChannels.delete(channel);
+    });
   }
 
   publish(input: PublishMessageInput) {
@@ -19,10 +27,22 @@ export class RabbitMQPublisherService {
     const messageId = randomUUID();
 
     return new Promise<void>((resolve, reject) => {
+      if (this.pendingPublishes.size >= MAX_IN_FLIGHT) {
+        throw new RabbitMQPublisherOverloadedError(
+          `Достигнут лимит неподтверждённых публикаций RabbitMQ: ${MAX_IN_FLIGHT}`,
+        );
+      }
+
+      if (this.blockedChannels.has(channel)) {
+        throw new RabbitMQPublisherOverloadedError(
+          'Буфер записи RabbitMQ переполнен. Ожидается событие drain.',
+        );
+      }
+
       this.pendingPublishes.set(messageId, reject);
 
       try {
-        channel.publish(
+        const canContinueWriting = channel.publish(
           exchange,
           routingKey,
           buffer,
@@ -46,6 +66,10 @@ export class RabbitMQPublisherService {
             resolve();
           },
         );
+
+        if (!canContinueWriting) {
+          this.blockedChannels.add(channel);
+        }
       } catch (rawError) {
         const error =
           rawError instanceof Error ? rawError : new Error(String(rawError));
