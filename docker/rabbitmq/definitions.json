@@ -14,6 +14,78 @@
         "dead-letter-exchange": "dockerode.dlx"
       },
       "priority": 10
+    },
+    {
+      "vhost": "/",
+      "name": "code-eval-retry-2s-policy",
+      "pattern": "^code-eval\\.retry\\.2s$",
+      "apply-to": "queues",
+      "definition": {
+        "message-ttl": 2000,
+        "dead-letter-exchange": "",
+        "dead-letter-routing-key": "code-eval"
+      },
+      "priority": 10
+    },
+    {
+      "vhost": "/",
+      "name": "code-eval-retry-4s-policy",
+      "pattern": "^code-eval\\.retry\\.4s$",
+      "apply-to": "queues",
+      "definition": {
+        "message-ttl": 4000,
+        "dead-letter-exchange": "",
+        "dead-letter-routing-key": "code-eval"
+      },
+      "priority": 10
+    },
+    {
+      "vhost": "/",
+      "name": "code-eval-retry-8s-policy",
+      "pattern": "^code-eval\\.retry\\.8s$",
+      "apply-to": "queues",
+      "definition": {
+        "message-ttl": 8000,
+        "dead-letter-exchange": "",
+        "dead-letter-routing-key": "code-eval"
+      },
+      "priority": 10
+    },
+    {
+      "vhost": "/",
+      "name": "code-eval-collab-retry-2s-policy",
+      "pattern": "^code-eval-collab\\.retry\\.2s$",
+      "apply-to": "queues",
+      "definition": {
+        "message-ttl": 2000,
+        "dead-letter-exchange": "",
+        "dead-letter-routing-key": "code-eval-collab"
+      },
+      "priority": 10
+    },
+    {
+      "vhost": "/",
+      "name": "code-eval-collab-retry-4s-policy",
+      "pattern": "^code-eval-collab\\.retry\\.4s$",
+      "apply-to": "queues",
+      "definition": {
+        "message-ttl": 4000,
+        "dead-letter-exchange": "",
+        "dead-letter-routing-key": "code-eval-collab"
+      },
+      "priority": 10
+    },
+    {
+      "vhost": "/",
+      "name": "code-eval-collab-retry-8s-policy",
+      "pattern": "^code-eval-collab\\.retry\\.8s$",
+      "apply-to": "queues",
+      "definition": {
+        "message-ttl": 8000,
+        "dead-letter-exchange": "",
+        "dead-letter-routing-key": "code-eval-collab"
+      },
+      "priority": 10
     }
   ],
   "exchanges": [
@@ -53,6 +125,48 @@
     },
     {
       "name": "code-eval-collab.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "code-eval.retry.2s",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "code-eval.retry.4s",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "code-eval.retry.8s",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "code-eval-collab.retry.2s",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "code-eval-collab.retry.4s",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "code-eval-collab.retry.8s",
       "vhost": "/",
       "durable": true,
       "auto_delete": false,
