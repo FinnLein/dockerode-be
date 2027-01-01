@@ -4,11 +4,32 @@
       "name": "/"
     }
   ],
+  "policies": [
+    {
+      "vhost": "/",
+      "name": "eval-dead-letter-policy",
+      "pattern": "^(code-eval|code-eval-collab)$",
+      "apply-to": "queues",
+      "definition": {
+        "dead-letter-exchange": "dockerode.dlx"
+      },
+      "priority": 10
+    }
+  ],
   "exchanges": [
     {
       "name": "dockerode.events",
       "vhost": "/",
       "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "dockerode.dlx",
+      "vhost": "/",
+      "type": "direct",
       "durable": true,
       "auto_delete": false,
       "internal": false,
@@ -22,6 +43,20 @@
       "durable": true,
       "auto_delete": false,
       "arguments": {}
+    },
+    {
+      "name": "code-eval.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "code-eval-collab.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
     }
   ],
   "bindings": [
@@ -31,6 +66,22 @@
       "destination": "dockerode.events.test",
       "destination_type": "queue",
       "routing_key": "#",
+      "arguments": {}
+    },
+    {
+      "source": "dockerode.dlx",
+      "vhost": "/",
+      "destination": "code-eval.dlq",
+      "destination_type": "queue",
+      "routing_key": "code-eval",
+      "arguments": {}
+    },
+    {
+      "source": "dockerode.dlx",
+      "vhost": "/",
+      "destination": "code-eval-collab.dlq",
+      "destination_type": "queue",
+      "routing_key": "code-eval-collab",
       "arguments": {}
     }
   ]
