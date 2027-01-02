@@ -22,19 +22,49 @@ export class RabbitMQMessageService {
   async processMessage(input: ProcessMessageInput): Promise<void> {
     const { channel, rawMsg, subscription } = input;
 
-    try {
-      const content: unknown = JSON.parse(rawMsg.content.toString());
+    let content: unknown;
 
+    try {
+      content = JSON.parse(rawMsg.content.toString());
+    } catch (error) {
+      this.logError('Parsing content failed', error);
+
+      this.nackMessage(channel, rawMsg);
+      return;
+    }
+
+    try {
       await subscription.handler(content);
     } catch (error) {
       this.logError('Message processing failed', error);
 
-      await this.handleProcessingError(input, error);
+      await this.handleProcessingError(input, error, content);
 
       return;
     }
 
     this.ackMessage(channel, rawMsg);
+
+    if (subscription.kind === 'queue') {
+      const { onSuccess } = subscription;
+
+      if (onSuccess) {
+        await this.executeLifecycleCallback('onSuccess', () =>
+          onSuccess(content),
+        );
+      }
+    }
+  }
+
+  private async executeLifecycleCallback(
+    name: string,
+    callback: () => Promise<void>,
+  ) {
+    try {
+      await callback();
+    } catch (error) {
+      this.logError(`Failed executing ${name}`, error);
+    }
   }
 
   private ackMessage(channel: Channel, rawMsg: ConsumeMessage) {
@@ -61,6 +91,7 @@ export class RabbitMQMessageService {
   private async handleProcessingError(
     input: ProcessMessageInput,
     error: unknown,
+    content: unknown,
   ) {
     const { subscription, channel, rawMsg } = input;
 
@@ -81,7 +112,15 @@ export class RabbitMQMessageService {
         `Message rejected: queue=${subscription.queueName}, reason=${decision.reason}`,
       );
 
-      return this.nackMessage(channel, rawMsg);
+      this.nackMessage(channel, rawMsg);
+
+      const onFailure = subscription.onFailure;
+      if (onFailure) {
+        await this.executeLifecycleCallback('onFailure', () =>
+          onFailure(content, error),
+        );
+      }
+      return;
     }
 
     try {
@@ -111,5 +150,17 @@ export class RabbitMQMessageService {
     this.logger.log(
       `Retry scheduled: queue=${subscription.queueName}, target=${decision.queue}, retryCount=${decision.retryCount}`,
     );
+
+    const onRetry = subscription.onRetry;
+
+    if (onRetry) {
+      await this.executeLifecycleCallback('onRetry', () =>
+        onRetry(content, {
+          error,
+          retryCount: decision.retryCount,
+          delaySeconds: decision.delaySeconds,
+        }),
+      );
+    }
   }
 }
