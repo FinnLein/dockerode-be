@@ -1,10 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { RabbitMQConnectionService } from './rabbitmq-connection.service';
 import { RabbitMQSubscriptionsService } from './rabbitmq-subscriptions.service';
-import type {
-  MessageHandler,
-  SubscribeToExchangeInput,
-} from './rabbitmq.types';
+import type { MessageHandler, SubscribeToExchangeInput } from './types';
 import { RabbitMQPublisherService } from './rabbitmq-publisher.service';
 
 @Injectable()

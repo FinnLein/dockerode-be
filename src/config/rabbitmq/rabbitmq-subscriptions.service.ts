@@ -5,7 +5,7 @@ import type {
   ExchangeSubscription,
   MessageHandler,
   Subscription,
-} from './rabbitmq.types';
+} from './types';
 
 interface StartConsumerInput {
   channel: Channel;

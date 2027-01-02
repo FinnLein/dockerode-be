@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { ConfirmChannel, Message } from 'amqplib';
-import { PublishMessageInput } from './rabbitmq.types';
+import { PublishMessageInput } from './types';
 import { randomUUID } from 'node:crypto';
 import { RabbitMQPublisherOverloadedError } from './errors';
 

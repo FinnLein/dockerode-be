@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { Channel, ConsumeMessage } from 'amqplib';
-import type { MessageHandler } from './rabbitmq.types';
+import type { MessageHandler } from './types';
 
 @Injectable()
 export class RabbitMQMessageService {
