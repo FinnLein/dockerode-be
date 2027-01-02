@@ -1,19 +1,23 @@
 import { Injectable, Logger } from '@nestjs/common';
-import type { Channel, ConsumeMessage } from 'amqplib';
-import type { MessageHandler } from './types';
+import type { Channel, ConfirmChannel, ConsumeMessage } from 'amqplib';
+import type { Subscription } from './types';
+
+interface ProcessMessageInput {
+  channel: ConfirmChannel;
+  rawMsg: ConsumeMessage;
+  subscription: Subscription;
+}
 
 @Injectable()
 export class RabbitMQMessageService {
   private readonly logger = new Logger(RabbitMQMessageService.name);
 
-  async processMessage(
-    channel: Channel,
-    rawMsg: ConsumeMessage,
-    handler: MessageHandler,
-  ): Promise<void> {
+  async processMessage(input: ProcessMessageInput): Promise<void> {
+    const { channel, rawMsg, subscription } = input;
+
     try {
       const content: unknown = JSON.parse(rawMsg.content.toString());
-      await handler(content);
+      await subscription.handler(content);
     } catch (error) {
       this.logError('Message processing failed', error);
       this.nackMessage(channel, rawMsg);

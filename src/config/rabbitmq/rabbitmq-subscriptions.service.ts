@@ -1,16 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
-import type { Channel } from 'amqplib';
+import type { ConfirmChannel } from 'amqplib';
 import { RabbitMQMessageService } from './rabbitmq-message.service';
-import type {
-  ExchangeSubscription,
-  MessageHandler,
-  Subscription,
-} from './types';
+import type { ExchangeSubscription, Subscription } from './types';
 
 interface StartConsumerInput {
-  channel: Channel;
+  channel: ConfirmChannel;
   queue: string;
-  handler: MessageHandler;
+  subscription: Subscription;
   prefetch: number;
 }
 
@@ -26,12 +22,15 @@ export class RabbitMQSubscriptionsService {
 
   constructor(private readonly messages: RabbitMQMessageService) {}
 
-  async register(channel: Channel, subscription: Subscription): Promise<void> {
+  async register(
+    channel: ConfirmChannel,
+    subscription: Subscription,
+  ): Promise<void> {
     this.subscriptions.push(subscription);
     await this.activate(channel, subscription);
   }
 
-  async restore(channel: Channel): Promise<void> {
+  async restore(channel: ConfirmChannel): Promise<void> {
     for (const subscription of this.subscriptions) {
       await this.activate(channel, subscription);
     }
@@ -43,15 +42,15 @@ export class RabbitMQSubscriptionsService {
     }
   }
 
-  private async activate(channel: Channel, subscription: Subscription) {
+  private async activate(channel: ConfirmChannel, subscription: Subscription) {
     if (subscription.kind === 'queue') {
-      const { queueName, handler } = subscription;
+      const { queueName } = subscription;
       await channel.assertQueue(queueName, { durable: true });
 
       await this.startConsumer({
         channel,
         queue: queueName,
-        handler,
+        subscription,
         prefetch: QUEUE_PREFETCH,
       });
       return;
@@ -61,11 +60,10 @@ export class RabbitMQSubscriptionsService {
   }
 
   private async activateExchange(
-    channel: Channel,
+    channel: ConfirmChannel,
     subscription: ExchangeSubscription,
   ) {
-    const { exchangeName, exchangeType, bindingKey, durable, handler } =
-      subscription;
+    const { exchangeName, exchangeType, bindingKey, durable } = subscription;
 
     await channel.assertExchange(exchangeName, exchangeType, { durable });
     const { queue } = await channel.assertQueue('', {
@@ -77,13 +75,13 @@ export class RabbitMQSubscriptionsService {
     await this.startConsumer({
       channel,
       queue,
-      handler,
+      subscription,
       prefetch: EXCHANGE_PREFETCH,
     });
   }
 
   private async startConsumer(input: StartConsumerInput) {
-    const { channel, queue, handler, prefetch } = input;
+    const { channel, queue, subscription, prefetch } = input;
 
     return this.enqueueRegistration(async () => {
       await channel.prefetch(prefetch);
@@ -92,7 +90,7 @@ export class RabbitMQSubscriptionsService {
         queue,
         (rawMsg) => {
           if (rawMsg === null) return;
-          void this.messages.processMessage(channel, rawMsg, handler);
+          void this.messages.processMessage({ channel, rawMsg, subscription });
         },
         { noAck: false },
       );
