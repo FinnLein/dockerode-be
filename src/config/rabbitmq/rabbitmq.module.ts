@@ -4,6 +4,7 @@ import { RabbitMQMessageService } from './rabbitmq-message.service';
 import { RabbitMQSubscriptionsService } from './rabbitmq-subscriptions.service';
 import { RabbitMQConnectionService } from './rabbitmq-connection.service';
 import { RabbitMQPublisherService } from './rabbitmq-publisher.service';
+import { RabbitMQRetryPolicy } from './rabbitmq-retry.policy';
 
 @Global()
 @Module({
@@ -12,6 +13,7 @@ import { RabbitMQPublisherService } from './rabbitmq-publisher.service';
     RabbitMQSubscriptionsService,
     RabbitMQConnectionService,
     RabbitMQPublisherService,
+    RabbitMQRetryPolicy,
     RabbitMQService,
   ],
   exports: [RabbitMQService],
