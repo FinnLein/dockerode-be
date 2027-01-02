@@ -26,17 +26,16 @@ export class EvalWorker implements OnModuleInit {
   ) {}
 
   async onModuleInit() {
-    await this.rabbitMQService.consume('code-eval', async (msg) => {
-      const { jobId, code, language, testCases, lockKey, lockToken } =
-        msg as JobData;
+    await this.rabbitMQService.consume('code-eval', {
+      handler: async (content) => {
+        const { jobId, code, language, testCases } = content as JobData;
 
-      this.logger.log(`Processing job ${jobId}`);
+        this.logger.log(`Processing job ${jobId}`);
 
-      this.sseService.publish(jobId, {
-        data: { type: 'run_started', jobId },
-      });
+        this.sseService.publish(jobId, {
+          data: { type: 'run_started', jobId },
+        });
 
-      try {
         const result = await this.codeRunnerService.eval({
           code,
           language,
@@ -48,18 +47,38 @@ export class EvalWorker implements OnModuleInit {
         this.sseService.publish(jobId, {
           data: { type: 'run_finished', result },
         });
-      } catch (error) {
+      },
+      onSuccess: async (content) => {
+        const { lockKey, lockToken } = content as JobData;
+
+        await this.redisService.release(lockKey, lockToken);
+      },
+      onRetry: (content, context) => {
+        const { jobId } = content as JobData;
+        const { retryCount, error, delaySeconds } = context;
+
+        const message = error instanceof Error ? error.message : String(error);
+
+        this.logger.warn(
+          `Job ${jobId} scheduled for retry #${retryCount} in ${delaySeconds}s: ${message}`,
+        );
+
+        return Promise.resolve();
+      },
+      onFailure: async (content, error) => {
+        const { jobId, lockKey, lockToken } = content as JobData;
+
         const message = error instanceof Error ? error.message : String(error);
         this.logger.error(`Job ${jobId} failed: ${message}`);
 
-        this.sseService.publish(jobId, {
-          data: { type: 'run_failed', error: message },
-        });
-
-        throw error;
-      } finally {
-        await this.redisService.release(lockKey, lockToken);
-      }
+        try {
+          this.sseService.publish(jobId, {
+            data: { type: 'run_failed', error: message },
+          });
+        } finally {
+          await this.redisService.release(lockKey, lockToken);
+        }
+      },
     });
   }
 }
