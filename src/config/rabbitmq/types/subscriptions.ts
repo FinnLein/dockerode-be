@@ -2,11 +2,23 @@ import type {
   MessageHandler,
   SubscribeToExchangeInput,
 } from './exchange-subscriptions';
+import type { RetryContext } from './retry';
 
-interface QueueSubscription {
+interface QueueMessageHandlers {
+  handler: MessageHandler;
+
+  onSuccess?: (content: unknown) => Promise<void>;
+
+  onRetry?: (content: unknown, context: RetryContext) => Promise<void>;
+
+  onFailure?: (content: unknown, error: unknown) => Promise<void>;
+}
+
+type QueueConsumerInput = MessageHandler | QueueMessageHandlers;
+
+interface QueueSubscription extends QueueMessageHandlers {
   kind: 'queue';
   queueName: string;
-  handler: MessageHandler;
 }
 
 type ExchangeSubscription = SubscribeToExchangeInput & {
@@ -15,4 +27,9 @@ type ExchangeSubscription = SubscribeToExchangeInput & {
 
 type Subscription = QueueSubscription | ExchangeSubscription;
 
-export type { QueueSubscription, ExchangeSubscription, Subscription };
+export type {
+  QueueSubscription,
+  ExchangeSubscription,
+  Subscription,
+  QueueConsumerInput,
+};

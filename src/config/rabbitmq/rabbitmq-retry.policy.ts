@@ -48,6 +48,7 @@ export class RabbitMQRetryPolicy {
       action: 'retry',
       queue: queueName,
       retryCount: retryCount + 1,
+      delaySeconds: nextRetryDelay,
     };
   }
 }

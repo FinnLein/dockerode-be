@@ -7,5 +7,6 @@ export type {
   QueueSubscription,
   ExchangeSubscription,
   Subscription,
+  QueueConsumerInput,
 } from './subscriptions';
-export type { RetryDecision } from './retry';
+export type { RetryDecision, RetryContext } from './retry';

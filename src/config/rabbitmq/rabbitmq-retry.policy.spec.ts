@@ -17,6 +17,7 @@ describe('RabbitMQRetryPolicy', () => {
         action: 'retry',
         queue: 'code-eval.retry.2s',
         retryCount: 1,
+        delaySeconds: 2,
       });
     });
 
@@ -50,6 +51,7 @@ describe('RabbitMQRetryPolicy', () => {
             action: 'retry',
             queue: `${queue}.retry.${expectedDelay}s`,
             retryCount: expectedRetryCount,
+            delaySeconds: expectedDelay,
           });
         },
       );

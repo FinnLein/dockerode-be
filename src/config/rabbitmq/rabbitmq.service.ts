@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { RabbitMQConnectionService } from './rabbitmq-connection.service';
 import { RabbitMQSubscriptionsService } from './rabbitmq-subscriptions.service';
-import type { MessageHandler, SubscribeToExchangeInput } from './types';
+import type { QueueConsumerInput, SubscribeToExchangeInput } from './types';
 import { RabbitMQPublisherService } from './rabbitmq-publisher.service';
 
 @Injectable()
@@ -52,11 +52,13 @@ export class RabbitMQService {
     });
   }
 
-  async consume(queueName: string, handler: MessageHandler) {
+  async consume(queueName: string, input: QueueConsumerInput) {
+    const handlers = typeof input === 'function' ? { handler: input } : input;
+
     await this.subscriptions.register(this.connection.getChannel(), {
+      ...handlers,
       kind: 'queue',
       queueName,
-      handler,
     });
   }
 
